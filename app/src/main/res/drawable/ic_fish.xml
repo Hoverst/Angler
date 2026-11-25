@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder fish silhouette; replace later with Figma SVG via Vector Asset. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M2,12 C5,6 12,5 16,9 L22,5 L20,12 L22,19 L16,15 C12,19 5,18 2,12 Z" />
+</vector>
