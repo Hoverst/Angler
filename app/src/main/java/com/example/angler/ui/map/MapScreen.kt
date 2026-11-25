@@ -1,39 +1,52 @@
 package com.example.angler.ui.map
 
-import android.content.ComponentCallbacks
-import android.content.res.Configuration
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.angler.R
 import com.example.angler.ui.theme.AppTextStyles
 import com.example.angler.ui.theme.Background
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
+import kotlinx.coroutines.delay
 
 @Composable
 fun MapScreen(
@@ -41,197 +54,179 @@ fun MapScreen(
     viewModel: MapViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val mapView = remember { MapView(context) }
-    val mapReference = remember { mutableStateOf<MapLibreMap?>(null) }
-    var isStyleLoaded by remember { mutableStateOf(false) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
 
-    DisposableEffect(lifecycleOwner, mapView) {
-        val lifecycle = lifecycleOwner.lifecycle
-        var created = false
-        var destroyed = false
-        var disposed = false
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition(
+            LatLng(viewModel.cameraState.latitude, viewModel.cameraState.longitude),
+            viewModel.cameraState.zoom,
+            viewModel.cameraState.tilt,
+            viewModel.cameraState.bearing
+        )
+    }
 
-        fun ensureCreated() {
-            if (!created) {
-                mapView.onCreate(null)
-                created = true
+    var hasLocationPermission by remember { mutableStateOf(context.hasLocationPermission()) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        hasLocationPermission = context.hasLocationPermission()
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasLocationPermission && !viewModel.locationPermissionRequested) {
+            viewModel.locationPermissionRequested = true
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    DisposableEffect(cameraPositionState) {
+        onDispose { viewModel.updateCamera(cameraPositionState.currentMapCameraState()) }
+    }
+
+    LaunchedEffect(cameraPositionState) {
+        snapshotFlow { cameraPositionState.isMoving }.collect { isMoving ->
+            if (!isMoving) {
+                viewModel.updateCamera(cameraPositionState.currentMapCameraState())
             }
         }
+    }
 
-        fun destroy() {
-            if (!destroyed) {
-                destroyed = true
-                mapView.onDestroy()
-            }
+    LaunchedEffect(searchState.message) {
+        if (searchState.message != null) {
+            delay(MESSAGE_VISIBLE_MS)
+            viewModel.dismissMessage()
         }
+    }
 
-        fun saveCamera() {
-            mapReference.value?.let {
-                viewModel.updateCamera(it.cameraPosition.toMapCameraState())
-            }
-        }
-
-        // Tracks whether the bundled style is currently in use; a load failure then
-        // falls back to the remote style once instead of surfacing an error.
-        var usingBundledStyle = false
-
-        val styleLoadedListener = MapView.OnDidFinishLoadingStyleListener {
-            isStyleLoaded = true
-            loadError = null
-            if (usingBundledStyle) {
-                mapReference.value?.style?.let { WaterTextureLayers.apply(context, it) }
-            }
-        }
-        val loadFailedListener = MapView.OnDidFailLoadingMapListener {
-            val map = mapReference.value
-            if (usingBundledStyle && map != null) {
-                usingBundledStyle = false
-                isStyleLoaded = false
-                loadError = null
-                map.setStyle(Style.Builder().fromUri(MapConfig.MAP_STYLE_FALLBACK_URL))
-            } else {
-                loadError = context.getString(R.string.map_load_error)
-            }
-        }
-        mapView.addOnDidFinishLoadingStyleListener(styleLoadedListener)
-        mapView.addOnDidFailLoadingMapListener(loadFailedListener)
-
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_CREATE -> ensureCreated()
-                Lifecycle.Event.ON_START -> {
-                    ensureCreated()
-                    mapView.onStart()
-                }
-                Lifecycle.Event.ON_RESUME -> {
-                    ensureCreated()
-                    mapView.onResume()
-                }
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> {
-                    saveCamera()
-                    mapView.onStop()
-                }
-                Lifecycle.Event.ON_DESTROY -> {
-                    saveCamera()
-                    destroy()
-                }
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-
-        // Compose can enter composition after the activity has already started.
-        when (lifecycle.currentState) {
-            Lifecycle.State.RESUMED -> {
-                ensureCreated()
-                mapView.onStart()
-                mapView.onResume()
-            }
-            Lifecycle.State.STARTED -> {
-                ensureCreated()
-                mapView.onStart()
-            }
-            else -> ensureCreated()
-        }
-
-        mapView.getMapAsync { map ->
-            if (disposed) return@getMapAsync
-
-            mapReference.value = map
-            map.uiSettings.apply {
-                isAttributionEnabled = false
-                isCompassEnabled = false
-                isRotateGesturesEnabled = true
-                isTiltGesturesEnabled = true
-                isZoomGesturesEnabled = true
-                isScrollGesturesEnabled = true
-            }
-            map.cameraPosition = viewModel.cameraState.toCameraPosition()
-            map.addOnCameraIdleListener {
-                viewModel.updateCamera(map.cameraPosition.toMapCameraState())
-            }
-
-            val bundledStyleJson = MapConfig.loadBundledStyleJson(context)
-            if (bundledStyleJson != null) {
-                usingBundledStyle = true
-                try {
-                    map.setStyle(Style.Builder().fromJson(bundledStyleJson))
-                } catch (e: Exception) {
-                    // Malformed asset: use the remote style instead.
-                    usingBundledStyle = false
-                    map.setStyle(Style.Builder().fromUri(MapConfig.MAP_STYLE_FALLBACK_URL))
-                }
-            } else {
-                map.setStyle(Style.Builder().fromUri(MapConfig.MAP_STYLE_FALLBACK_URL))
-            }
-        }
-
-        val componentCallbacks = object : ComponentCallbacks {
-            override fun onConfigurationChanged(newConfig: Configuration) = Unit
-            override fun onLowMemory() = mapView.onLowMemory()
-        }
-        context.registerComponentCallbacks(componentCallbacks)
-
-        onDispose {
-            disposed = true
-            if (!destroyed) saveCamera()
-            mapView.removeOnDidFinishLoadingStyleListener(styleLoadedListener)
-            mapView.removeOnDidFailLoadingMapListener(loadFailedListener)
-            lifecycle.removeObserver(observer)
-            context.unregisterComponentCallbacks(componentCallbacks)
-            destroy()
-        }
+    val waterMarkerIcon = remember {
+        BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
     }
 
     Box(modifier = modifier.fillMaxSize().background(Background)) {
-        AndroidView(
-            factory = { mapView },
-            modifier = Modifier.fillMaxSize()
-        )
-
-        if (!isStyleLoaded && loadError == null) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        GoogleMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = cameraPositionState,
+            contentDescription = stringResource(R.string.tab_map),
+            properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
+            uiSettings = MapUiSettings(
+                compassEnabled = false,
+                mapToolbarEnabled = false,
+                myLocationButtonEnabled = hasLocationPermission,
+                zoomControlsEnabled = false,
+                rotationGesturesEnabled = true,
+                tiltGesturesEnabled = true,
+                zoomGesturesEnabled = true,
+                scrollGesturesEnabled = true
+            )
+        ) {
+            searchState.places.forEach { place ->
+                Marker(
+                    state = rememberUpdatedMarkerState(
+                        position = LatLng(place.latitude, place.longitude)
+                    ),
+                    icon = waterMarkerIcon,
+                    title = place.name,
+                    contentDescription = place.name,
+                    onClick = {
+                        viewModel.selectPlace(place.id)
+                        true
+                    }
+                )
+            }
         }
 
-        loadError?.let { message ->
+        Button(
+            onClick = {
+                viewModel.search(
+                    context = context,
+                    bounds = cameraPositionState.projection?.visibleRegion?.latLngBounds
+                )
+            },
+            enabled = !searchState.isSearching,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        ) {
+            if (searchState.isSearching) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             Text(
-                text = message,
-                style = AppTextStyles.mapMessage,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                text = stringResource(
+                    if (searchState.isSearching) {
+                        R.string.map_searching
+                    } else {
+                        R.string.map_find_water_places
+                    }
+                )
             )
         }
 
-        Text(
-            text = stringResource(R.string.map_attribution),
-            style = AppTextStyles.mapAttribution,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(6.dp)
-                .background(Color.White.copy(alpha = 0.75f), RoundedCornerShape(4.dp))
-                .padding(horizontal = 4.dp, vertical = 2.dp)
-        )
+        searchState.message?.let { message ->
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(16.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shape = RoundedCornerShape(8.dp),
+                shadowElevation = 2.dp
+            ) {
+                Text(
+                    text = stringResource(message.textRes()),
+                    style = AppTextStyles.mapMessage,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                )
+            }
+        }
+
+        val selectedPlace = searchState.selectedPlaceId?.let { selectedId ->
+            searchState.places.firstOrNull { it.id == selectedId }
+        }
+        selectedPlace?.let { place ->
+            WaterPlaceSheet(
+                place = place,
+                onDismiss = { viewModel.selectPlace(null) }
+            )
+        }
     }
 }
 
-private fun MapCameraState.toCameraPosition(): CameraPosition =
-    CameraPosition.Builder()
-        .target(LatLng(latitude, longitude))
-        .zoom(zoom)
-        .bearing(bearing)
-        .tilt(tilt)
-        .build()
-
-private fun CameraPosition.toMapCameraState(): MapCameraState =
-    MapCameraState(
-        latitude = target?.latitude ?: MapConfig.INITIAL_LATITUDE,
-        longitude = target?.longitude ?: MapConfig.INITIAL_LONGITUDE,
-        zoom = zoom,
-        bearing = bearing,
-        tilt = tilt
+private fun com.google.maps.android.compose.CameraPositionState.currentMapCameraState(): MapCameraState {
+    val position = this.position
+    return MapCameraState(
+        latitude = position.target.latitude,
+        longitude = position.target.longitude,
+        zoom = position.zoom,
+        bearing = position.bearing,
+        tilt = position.tilt
     )
+}
+
+private fun Context.hasLocationPermission(): Boolean =
+    ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+private fun MapSearchMessage.textRes(): Int = when (this) {
+    MapSearchMessage.NothingFound -> R.string.map_nothing_found
+    MapSearchMessage.NetworkError -> R.string.map_search_network_error
+    MapSearchMessage.QuotaError -> R.string.map_search_quota_error
+    MapSearchMessage.ForbiddenError -> R.string.map_search_forbidden_error
+    MapSearchMessage.SearchError -> R.string.map_search_error
+    MapSearchMessage.MapNotReady -> R.string.map_not_ready
+}
+
+private const val MESSAGE_VISIBLE_MS = 5_000L

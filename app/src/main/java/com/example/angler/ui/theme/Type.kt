@@ -166,4 +166,47 @@ object AppTextStyles {
         fontSize = 14.sp,
         color = DarkTeal
     )
+
+    val placeAddress = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        color = GrayText
+    )
+
+    val placeRating = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        color = DarkTeal
+    )
+
+    val reviewSectionTitle = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        color = DarkTeal
+    )
+
+    val reviewAuthor = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
+        color = DarkTeal
+    )
+
+    val reviewMeta = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        color = GrayText
+    )
+
+    val reviewText = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        color = DarkTeal
+    )
+
 }
