@@ -103,10 +103,6 @@ fun MapScreen(
         }
     }
 
-    val waterMarkerIcon = remember {
-        BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
-    }
-
     Box(modifier = modifier.fillMaxSize().background(Background)) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
@@ -124,6 +120,12 @@ fun MapScreen(
                 scrollGesturesEnabled = true
             )
         ) {
+            // GoogleMap content is composed only after the map (and the Maps SDK's
+            // BitmapDescriptorFactory) has been initialized, so creating the marker
+            // icon here cannot fail with "IBitmapDescriptorFactory is not initialized".
+            val waterMarkerIcon = remember {
+                BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+            }
             searchState.places.forEach { place ->
                 Marker(
                     state = rememberUpdatedMarkerState(
