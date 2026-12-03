@@ -11,15 +11,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -61,6 +67,8 @@ import java.time.ZoneId
 @Composable
 fun CatchDetailScreen(
     viewModel: EditCatchViewModel,
+    isDeleting: Boolean,
+    onDelete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -85,7 +93,9 @@ fun CatchDetailScreen(
         onSpeciesChange = viewModel::onSpeciesChange,
         onSave = viewModel::save,
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        isDeleting = isDeleting,
+        onDelete = onDelete
     )
 }
 
@@ -98,7 +108,9 @@ fun CatchDetailScreenContent(
     onSpeciesChange: (String) -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isDeleting: Boolean = false,
+    onDelete: () -> Unit = {}
 ) {
     val savedCatch = state.original
 
@@ -132,7 +144,9 @@ fun CatchDetailScreenContent(
             onSpeciesChange = onSpeciesChange,
             onSave = onSave,
             onBack = onBack,
-            modifier = modifier
+            modifier = modifier,
+            isDeleting = isDeleting,
+            onDelete = onDelete
         )
     }
 }
@@ -147,9 +161,12 @@ private fun CatchDetailLoaded(
     onSpeciesChange: (String) -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isDeleting: Boolean = false,
+    onDelete: () -> Unit = {}
 ) {
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     var showPhotoViewer by rememberSaveable { mutableStateOf(false) }
 
     val focusManager = LocalFocusManager.current
@@ -262,6 +279,25 @@ private fun CatchDetailLoaded(
                         onClick = save
                     )
 
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    TextButton(
+                        onClick = { showDeleteDialog = true },
+                        enabled = !state.isSaving && !isDeleting,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.catch_delete))
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
@@ -303,6 +339,14 @@ private fun CatchDetailLoaded(
                     Text(stringResource(R.string.cancel_changes_keep))
                 }
             }
+        )
+    }
+
+    if (showDeleteDialog) {
+        DeleteCatchDialog(
+            isDeleting = isDeleting,
+            onConfirm = onDelete,
+            onDismiss = { showDeleteDialog = false }
         )
     }
 }

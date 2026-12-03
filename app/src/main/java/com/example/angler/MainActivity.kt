@@ -46,6 +46,7 @@ import com.example.angler.ui.catches.CatchDetailScreen
 import com.example.angler.ui.catches.EditCatchViewModel
 import com.example.angler.ui.catches.ReviewCatchScreen
 import com.example.angler.ui.home.HomeScreen
+import com.example.angler.ui.library.LibraryEvent
 import com.example.angler.ui.library.LibraryScreen
 import com.example.angler.ui.library.LibraryViewModel
 import com.example.angler.ui.map.MapScreen
@@ -158,12 +159,28 @@ private fun SignedInApp(
         }
     }
 
+    LaunchedEffect(libraryViewModel) {
+        libraryViewModel.events.collect { event ->
+            when (event) {
+                LibraryEvent.CatchDeleted -> {
+                    detailCatchId = null
+                    snackbarHostState.showSnackbar(resources.getString(R.string.catch_deleted))
+                }
+
+                LibraryEvent.DeleteFailed -> snackbarHostState.showSnackbar(
+                    resources.getString(R.string.catch_delete_failed)
+                )
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         val openCatchId = detailCatchId
         when {
             openCatchId != null -> CatchDetailDestination(
                 userId = userId,
                 catchId = openCatchId,
+                libraryViewModel = libraryViewModel,
                 onBack = { detailCatchId = null }
             )
 
@@ -247,8 +264,10 @@ private fun SignedInApp(
 private fun CatchDetailDestination(
     userId: String,
     catchId: String,
+    libraryViewModel: LibraryViewModel,
     onBack: () -> Unit
 ) {
+    val libraryState by libraryViewModel.uiState.collectAsStateWithLifecycle()
     val owner = remember(catchId) {
         object : ViewModelStoreOwner {
             override val viewModelStore: ViewModelStore = ViewModelStore()
@@ -263,7 +282,12 @@ private fun CatchDetailDestination(
             key = catchId,
             factory = EditCatchViewModel.factory(userId, catchId)
         )
-        CatchDetailScreen(viewModel = viewModel, onBack = onBack)
+        CatchDetailScreen(
+            viewModel = viewModel,
+            isDeleting = libraryState.isDeleting,
+            onDelete = { libraryViewModel.deleteCatch(catchId) },
+            onBack = onBack
+        )
     }
 }
 

@@ -73,6 +73,14 @@
     <string name="catch_changes_saved">Changes saved</string>
     <string name="catch_not_found">Catch not found</string>
     <string name="catch_load_failed">Could not load the catch</string>
+    <string name="catch_delete">Delete catch</string>
+    <string name="cd_delete_catch">Delete catch</string>
+    <string name="catch_delete_title">Delete catch?</string>
+    <string name="catch_delete_text">This action cannot be undone.</string>
+    <string name="catch_delete_confirm">Delete</string>
+    <string name="catch_delete_cancel">Cancel</string>
+    <string name="catch_deleted">Catch deleted</string>
+    <string name="catch_delete_failed">Could not delete the catch. Try again.</string>
     <string name="cancel_changes_title">Discard changes?</string>
     <string name="cancel_changes_text">Your changes will not be saved.</string>
     <string name="cancel_changes_confirm">Discard changes</string>

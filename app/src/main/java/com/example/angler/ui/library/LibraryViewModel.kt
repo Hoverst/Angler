@@ -9,6 +9,7 @@ import com.example.angler.data.CatchRepository
 import com.example.angler.data.LIBRARY_LOAD_LIMIT
 import com.example.angler.data.LibraryFilter
 import com.example.angler.data.LibraryStats
+import com.example.angler.data.SaveResult
 import com.example.angler.data.SpeciesChip
 import com.example.angler.data.applyFilter
 import com.example.angler.data.libraryStats
@@ -17,6 +18,8 @@ import com.example.angler.data.speciesChips
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,8 +30,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class LibraryUiState(
     val isLoading: Boolean = true,
@@ -41,8 +46,14 @@ data class LibraryUiState(
     val isSearchOpen: Boolean = false,
     val visibleCatches: List<Catch> = emptyList(),
     val countIsCapped: Boolean = false,
-    val statsCountIsCapped: Boolean = false
+    val statsCountIsCapped: Boolean = false,
+    val isDeleting: Boolean = false
 )
+
+sealed interface LibraryEvent {
+    data object CatchDeleted : LibraryEvent
+    data object DeleteFailed : LibraryEvent
+}
 
 private data class LibraryControls(
     val selectedFilter: LibraryFilter = LibraryFilter.Recent,
@@ -63,6 +74,12 @@ class LibraryViewModel(
 ) : ViewModel() {
 
     private val controls = MutableStateFlow(LibraryControls())
+    private val isDeleting = MutableStateFlow(false)
+
+    private val _events = Channel<LibraryEvent>(Channel.BUFFERED)
+    val events: Flow<LibraryEvent> = _events.receiveAsFlow()
+
+    private var deleteJob: Job? = null
 
     private val snapshots: Flow<CatchSnapshot> = authRepository.authState
         .flatMapLatest { user ->
@@ -83,8 +100,12 @@ class LibraryViewModel(
         }
         .onStart { emit(CatchSnapshot()) }
 
-    val uiState: StateFlow<LibraryUiState> = combine(snapshots, controls) { snapshot, control ->
-        snapshot.toUiState(control)
+    val uiState: StateFlow<LibraryUiState> = combine(
+        snapshots,
+        controls,
+        isDeleting
+    ) { snapshot, control, deleting ->
+        snapshot.toUiState(control, deleting)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -107,19 +128,49 @@ class LibraryViewModel(
         controls.update { it.copy(isSearchOpen = false, searchQuery = "") }
     }
 
+    /** Deletes one of the user's catches; repeated taps are ignored while a delete runs. */
+    fun deleteCatch(catchId: String) {
+        if (isDeleting.value) return
+        isDeleting.value = true
+        deleteJob = viewModelScope.launch {
+            val event = try {
+                when (catchRepository.deleteCatch(catchId)) {
+                    SaveResult.Success -> LibraryEvent.CatchDeleted
+                    is SaveResult.Error -> LibraryEvent.DeleteFailed
+                }
+            } catch (cancellation: CancellationException) {
+                isDeleting.value = false
+                throw cancellation
+            } catch (_: Exception) {
+                LibraryEvent.DeleteFailed
+            }
+            isDeleting.value = false
+            _events.send(event)
+        }
+    }
+
     /** Returns the library controls to their initial state for the next user. */
     fun resetSession() {
+        deleteJob?.cancel()
+        deleteJob = null
+        isDeleting.value = false
+        // Drop any event buffered for the previous session so it cannot surface after login.
+        while (_events.tryReceive().isSuccess) Unit
         controls.value = LibraryControls()
     }
 
-    private fun CatchSnapshot.toUiState(control: LibraryControls): LibraryUiState {
+    private fun CatchSnapshot.toUiState(
+        control: LibraryControls,
+        deleting: Boolean
+    ): LibraryUiState {
         val loaded = catches
         if (loaded == null) {
             return LibraryUiState(
                 isLoading = true,
                 selectedFilter = control.selectedFilter,
                 searchQuery = control.searchQuery,
-                isSearchOpen = control.isSearchOpen
+                isSearchOpen = control.isSearchOpen,
+                isDeleting = deleting
             )
         }
 
@@ -129,7 +180,8 @@ class LibraryViewModel(
                 loadError = true,
                 selectedFilter = control.selectedFilter,
                 searchQuery = control.searchQuery,
-                isSearchOpen = control.isSearchOpen
+                isSearchOpen = control.isSearchOpen,
+                isDeleting = deleting
             )
         }
 
@@ -148,7 +200,8 @@ class LibraryViewModel(
             isSearchOpen = control.isSearchOpen,
             visibleCatches = visible,
             countIsCapped = visible.size >= LIBRARY_LOAD_LIMIT,
-            statsCountIsCapped = loaded.size >= LIBRARY_LOAD_LIMIT
+            statsCountIsCapped = loaded.size >= LIBRARY_LOAD_LIMIT,
+            isDeleting = deleting
         )
     }
 

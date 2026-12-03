@@ -73,6 +73,14 @@
     <string name="catch_changes_saved">Зміни збережено</string>
     <string name="catch_not_found">Улов не знайдено</string>
     <string name="catch_load_failed">Не вдалося завантажити улов</string>
+    <string name="catch_delete">Видалити улов</string>
+    <string name="cd_delete_catch">Видалити улов</string>
+    <string name="catch_delete_title">Видалити улов?</string>
+    <string name="catch_delete_text">Цю дію неможливо скасувати.</string>
+    <string name="catch_delete_confirm">Видалити</string>
+    <string name="catch_delete_cancel">Скасувати</string>
+    <string name="catch_deleted">Улов видалено</string>
+    <string name="catch_delete_failed">Не вдалося видалити улов. Спробуйте ще раз.</string>
     <string name="cancel_changes_title">Скасувати зміни?</string>
     <string name="cancel_changes_text">Внесені зміни не буде збережено.</string>
     <string name="cancel_changes_confirm">Скасувати зміни</string>

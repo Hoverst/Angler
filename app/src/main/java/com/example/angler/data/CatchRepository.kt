@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.annotation.StringRes
 import com.example.angler.R
 import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
@@ -119,6 +120,22 @@ class CatchRepository(
         logLabel = "Updating catch failed",
         errorRes = R.string.catch_update_failed
     )
+
+    /**
+     * Deletes the catch owned by the currently signed-in user. The uid is read here so a
+     * missing session becomes a controlled error instead of a crash. Like save/update, the
+     * write is given a short timeout: offline deletions update the local Firestore cache
+     * (and therefore the listeners) immediately and sync when the device is online.
+     */
+    suspend fun deleteCatch(catchId: String): SaveResult {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+            ?: return SaveResult.Error(R.string.catch_delete_failed)
+        return awaitWrite(
+            write = catchesCollection(uid).document(catchId).delete(),
+            logLabel = "Deleting catch failed",
+            errorRes = R.string.catch_delete_failed
+        )
+    }
 
     private suspend fun awaitWrite(
         write: Task<Void>,

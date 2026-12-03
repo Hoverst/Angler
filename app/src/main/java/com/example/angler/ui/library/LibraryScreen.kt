@@ -1,9 +1,11 @@
 package com.example.angler.ui.library
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +37,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -60,6 +66,7 @@ import com.example.angler.data.LibraryFilter
 import com.example.angler.data.applyFilter
 import com.example.angler.data.libraryStats
 import com.example.angler.data.speciesChips
+import com.example.angler.ui.catches.DeleteCatchDialog
 import com.example.angler.ui.components.Base64Photo
 import com.example.angler.ui.components.CatchPhotoPlaceholder
 import com.example.angler.ui.components.catchDateText
@@ -88,6 +95,15 @@ fun LibraryScreen(
     onOpenCatch: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Close the dialog once the Firestore listener drops the deleted catch from the list.
+    LaunchedEffect(uiState.allCatches, pendingDeleteId) {
+        val id = pendingDeleteId
+        if (id != null && uiState.allCatches.none { it.id == id }) {
+            pendingDeleteId = null
+        }
+    }
 
     LibraryScreenContent(
         uiState = uiState,
@@ -96,8 +112,18 @@ fun LibraryScreen(
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onFilterSelected = viewModel::onFilterSelected,
         onOpenCatch = onOpenCatch,
+        onLongPressCatch = { pendingDeleteId = it },
         modifier = modifier
     )
+
+    val id = pendingDeleteId
+    if (id != null) {
+        DeleteCatchDialog(
+            isDeleting = uiState.isDeleting,
+            onConfirm = { viewModel.deleteCatch(id) },
+            onDismiss = { pendingDeleteId = null }
+        )
+    }
 }
 
 @Composable
@@ -108,7 +134,8 @@ fun LibraryScreenContent(
     onSearchQueryChange: (String) -> Unit,
     onFilterSelected: (LibraryFilter) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenCatch: (String) -> Unit = {}
+    onOpenCatch: (String) -> Unit = {},
+    onLongPressCatch: (String) -> Unit = {}
 ) {
     when {
         uiState.isLoading -> LibraryState(
@@ -187,7 +214,8 @@ fun LibraryScreenContent(
                     LibraryCatchCard(
                         item = item,
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { onOpenCatch(item.id) }
+                        onClick = { onOpenCatch(item.id) },
+                        onLongClick = { onLongPressCatch(item.id) }
                     )
                 }
             }
@@ -403,12 +431,14 @@ private fun FilterChipButton(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LibraryCatchCard(
     item: Catch,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null
 ) {
     val caughtAt = Instant.ofEpochMilli(item.caughtAtMillis)
         .atZone(ZoneId.systemDefault())
@@ -419,7 +449,7 @@ private fun LibraryCatchCard(
         modifier = modifier
             .clip(CardShape)
             .background(White)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .border(width = 1.dp, color = DarkGreen, shape = CardShape)
     ) {
         Base64Photo(
