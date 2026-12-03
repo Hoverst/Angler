@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.angler.R
+import com.example.angler.localization.AppLocale
 import com.example.angler.ui.theme.Accent
 import com.example.angler.ui.theme.AnglerTheme
 import com.example.angler.ui.theme.AppTextStyles
@@ -30,7 +31,6 @@ import com.example.angler.ui.theme.DarkGreen
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun HomeHeader(
@@ -40,10 +40,10 @@ fun HomeHeader(
     nowDate: LocalDate = LocalDate.now(),
     nowTime: LocalTime = LocalTime.now()
 ) {
-    val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
+    val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", AppLocale.locale)
     val dateText = stringResource(
         R.string.date_label,
-        nowDate.format(dateFormatter).uppercase(Locale.ENGLISH)
+        nowDate.format(dateFormatter).uppercase(AppLocale.locale)
     )
     val period = when (nowTime.hour) {
         in 0 until 12 -> stringResource(R.string.greeting_morning)
@@ -107,6 +107,6 @@ private fun Avatar(
 @Composable
 private fun HomeHeaderPreview() {
     AnglerTheme {
-        HomeHeader(userName = "Aki", avatarRes = null)
+        HomeHeader(userName = stringResource(R.string.app_name), avatarRes = null)
     }
 }

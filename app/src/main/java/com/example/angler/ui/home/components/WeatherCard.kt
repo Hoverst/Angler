@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.example.angler.R
 import com.example.angler.data.Weather
 import com.example.angler.data.WeatherCondition
+import com.example.angler.data.WindDirection
 import com.example.angler.ui.theme.Accent
 import com.example.angler.ui.theme.AnglerTheme
 import com.example.angler.ui.theme.AppTextStyles
@@ -91,12 +92,19 @@ fun WeatherCard(
                     style = AppTextStyles.weatherWind
                 )
                 Text(
-                    text = stringResource(R.string.weather_wind_label, weather.windDirection),
+                    text = stringResource(
+                        R.string.weather_wind_label,
+                        stringResource(weather.windDirection.labelRes())
+                    ),
                     style = AppTextStyles.weatherWindLabel
                 )
             }
         }
     }
+}
+
+private fun WindDirection.labelRes(): Int = when (this) {
+    WindDirection.SOUTHWEST -> R.string.weather_wind_direction_southwest
 }
 
 @Composable
@@ -121,7 +129,7 @@ private fun weatherIcon(condition: WeatherCondition) = when (condition) {
 private fun WeatherCardPreview() {
     AnglerTheme {
         WeatherCard(
-            weather = Weather(16, WeatherCondition.PARTLY_CLOUDY, 12, "SW")
+            weather = Weather(16, WeatherCondition.PARTLY_CLOUDY, 12, WindDirection.SOUTHWEST)
         )
     }
 }

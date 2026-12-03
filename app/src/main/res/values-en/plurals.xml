@@ -1,0 +1,6 @@
+<resources>
+    <plurals name="catches_count">
+        <item quantity="one">%1$d catch</item>
+        <item quantity="other">%1$d catches</item>
+    </plurals>
+</resources>

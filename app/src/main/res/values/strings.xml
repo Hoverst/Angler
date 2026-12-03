@@ -1,56 +1,192 @@
 <resources>
     <string name="app_name">Angler</string>
 
-    <string name="date_label">ANGLER · %1$s</string>
-    <string name="greeting_morning">Morning</string>
-    <string name="greeting_afternoon">Afternoon</string>
-    <string name="greeting_evening">Evening</string>
-    <string name="greeting_format">%1$s, %2$s.</string>
-    <string name="you_are_here">you are here</string>
-    <string name="cd_location">Location</string>
-    <string name="cd_theme_toggle">Toggle theme</string>
-    <string name="cd_avatar">Profile photo</string>
+    <string name="date_label">АНГЛЕР · %1$s</string>
+    <string name="greeting_morning">Доброго ранку</string>
+    <string name="greeting_afternoon">Добрий день</string>
+    <string name="greeting_evening">Добрий вечір</string>
+    <string name="greeting_format">%1$s, %2$s!</string>
+    <string name="you_are_here">ви тут</string>
+    <string name="cd_location">Місцезнаходження</string>
+    <string name="cd_theme_toggle">Змінити тему</string>
+    <string name="cd_avatar">Фото профілю</string>
 
     <string name="weather_temp">%1$d°</string>
-    <string name="weather_wind">%1$d km/h</string>
-    <string name="weather_wind_label">Wind · %1$s</string>
-    <string name="weather_sunny">Sunny</string>
-    <string name="weather_partly_cloudy">Partly cloudy</string>
-    <string name="weather_cloudy">Cloudy</string>
-    <string name="weather_rain">Rain</string>
-    <string name="cd_weather">Weather</string>
+    <string name="weather_wind">%1$d км/год</string>
+    <string name="weather_wind_label">Вітер · %1$s</string>
+    <string name="weather_wind_direction_southwest">Пд-Зх</string>
+    <string name="weather_sunny">Сонячно</string>
+    <string name="weather_partly_cloudy">Мінлива хмарність</string>
+    <string name="weather_cloudy">Хмарно</string>
+    <string name="weather_rain">Дощ</string>
+    <string name="cd_weather">Погода</string>
 
-    <string name="recent_catches">Recent catches</string>
-    <string name="view_all">View all</string>
-    <string name="catch_weight">%1$.1f kg</string>
-    <string name="catch_time_today">Today · %1$s</string>
-    <string name="catch_time_yesterday">Yesterday · %1$s</string>
+    <string name="recent_catches">Нещодавні улови</string>
+    <string name="view_all">Переглянути всі</string>
+    <string name="catch_weight">%1$s кг</string>
+    <string name="catch_time_today">Сьогодні · %1$s</string>
+    <string name="catch_time_yesterday">Вчора · %1$s</string>
     <string name="catch_time_other">%1$s · %2$s</string>
-    <string name="cd_catch_photo">Catch photo</string>
+    <string name="cd_catch_photo">Фото улову</string>
+    <string name="catch_empty">Ще немає уловів. Додайте перший!</string>
 
-    <string name="your_lures">Your Lures</string>
-    <string name="add_catch">Add Catch</string>
-    <string name="cd_lures">Lures</string>
-    <string name="cd_add_catch">Add catch</string>
+    <string name="add_catch">Додати улов</string>
+    <string name="cd_add_catch">Додати улов</string>
 
-    <string name="map_find_water_places">Find water places</string>
-    <string name="map_searching">Searching…</string>
-    <string name="map_nothing_found">Nothing found in this area, try zooming out.</string>
-    <string name="map_search_network_error">No internet connection. Check your connection and try again.</string>
-    <string name="map_search_quota_error">Too many requests right now. Please try again later.</string>
-    <string name="map_search_forbidden_error">Water search is not available. Check that the API key allows Places API (New).</string>
-    <string name="map_search_error">Could not load water places. Please try again.</string>
-    <string name="map_not_ready">The map is still loading. Try again in a moment.</string>
-    <string name="map_reviews_from_google">Reviews from Google</string>
-    <string name="map_no_reviews">No reviews yet.</string>
-    <string name="map_no_rating">No ratings yet</string>
-    <string name="map_rating_count">%1$s (%2$d)</string>
-    <string name="map_open_in_google_maps">Open in Google Maps</string>
+    <string name="camera_title">Англер</string>
+    <string name="cd_close_camera">Закрити камеру</string>
+    <string name="cd_take_photo">Зробити фото</string>
+    <string name="cd_flash_on">Увімкнути спалах</string>
+    <string name="cd_flash_off">Вимкнути спалах</string>
+    <string name="cd_flip_camera">Змінити камеру</string>
+    <string name="camera_permission_message">Для фото улову потрібен доступ до камери</string>
+    <string name="camera_permission_allow">Дозволити</string>
+    <string name="camera_open_settings">Відкрити налаштування</string>
+    <string name="camera_capture_failed">Не вдалося зробити фото. Спробуйте ще раз</string>
+    <string name="camera_unavailable">Камера недоступна</string>
+
+    <string name="review_title">Перегляд улову</string>
+    <string name="review_details_title">Деталі улову</string>
+    <string name="review_subtitle_today">Сьогодні, %1$s · %2$s</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_retake">Перезняти</string>
+    <string name="catch_weight_label">Вага</string>
+    <string name="catch_length_label">Довжина</string>
+    <string name="catch_weight_suffix">кг</string>
+    <string name="catch_length_suffix">см</string>
+    <string name="catch_species_label">Вид риби</string>
+    <string name="catch_species_placeholder">Введіть вид риби</string>
+    <string name="catch_gps_added">GPS додано · %1$s° пн. ш., %2$s° сх. д.</string>
+    <string name="catch_confirm">Підтвердити</string>
+    <string name="catch_save_failed">Не вдалося зберегти улов</string>
+    <string name="catch_update_failed">Не вдалося зберегти зміни</string>
+    <string name="catch_no_access">Немає доступу до бази даних</string>
+    <string name="catch_photo_too_large">Фото завелике. Спробуйте ще раз</string>
+    <string name="catches_load_failed">Не вдалося завантажити улови</string>
+
+    <string name="edit_title">Редагування улову</string>
+    <string name="cd_view_photo">Переглянути фото</string>
+    <string name="edit_subtitle">%1$s, %2$s · %3$s</string>
+    <string name="catch_day_today">Сьогодні</string>
+    <string name="catch_day_yesterday">Вчора</string>
+    <string name="catch_save_changes">Зберегти зміни</string>
+    <string name="catch_changes_saved">Зміни збережено</string>
+    <string name="catch_not_found">Улов не знайдено</string>
+    <string name="catch_load_failed">Не вдалося завантажити улов</string>
+    <string name="cancel_changes_title">Скасувати зміни?</string>
+    <string name="cancel_changes_text">Внесені зміни не буде збережено.</string>
+    <string name="cancel_changes_confirm">Скасувати зміни</string>
+    <string name="cancel_changes_keep">Продовжити</string>
+    <string name="cd_close">Закрити</string>
+    <string name="photo_load_failed">Не вдалося завантажити фото</string>
+
+    <string name="library_title">Бібліотека уловів</string>
+    <string name="library_subtitle">Кожен улов має свою історію.</string>
+    <string name="library_stats_count_caption">Уловів записано</string>
+    <string name="library_stats_record_caption">Особистий рекорд</string>
+    <string name="library_record_empty">—</string>
+    <string name="library_filter_recent">Нещодавні</string>
+    <string name="library_filter_heaviest">Найважчі</string>
+    <string name="library_search_placeholder">Пошук за видом риби</string>
+    <string name="cd_search">Пошук</string>
+    <string name="cd_search_close">Закрити пошук</string>
+    <string name="library_empty">У бібліотеці поки порожньо. Додайте перший улов на головному екрані.</string>
+    <string name="library_nothing_found">Нічого не знайдено</string>
+    <string name="library_count_capped">%1$d+ уловів</string>
+
+    <string name="catch_weight_required">Введіть вагу</string>
+    <string name="catch_number_invalid">Некоректне число</string>
+    <string name="catch_weight_range">Вага має бути від 0,01 до 200 кг</string>
+    <string name="catch_length_range">Довжина має бути від 1 до 300 см</string>
+    <string name="catch_species_required">Введіть вид риби</string>
+    <string name="catch_species_length">Вид риби: від 2 до 50 символів</string>
+
+    <string name="home_location_name">Озеро Синяк</string>
+    <string name="bite_tip">%1$s, час клювання на Озері Синяк!</string>
+
+    <string name="map_reviews_from_google">Відгуки Google</string>
+    <string name="map_no_reviews">Відгуків поки немає.</string>
+    <string name="map_open_in_google_maps">Відкрити в Google Maps</string>
     <string name="map_powered_by_google">Powered by Google</string>
-    <string name="map_anonymous_reviewer">Google user</string>
+    <string name="map_anonymous_reviewer">Користувач Google</string>
 
-    <string name="tab_home">Home</string>
-    <string name="tab_map">Map</string>
-    <string name="tab_library">Library</string>
-    <string name="tab_profile">Profile</string>
+    <string name="tab_home">Головна</string>
+    <string name="tab_map">Карта</string>
+    <string name="tab_library">Бібліотека</string>
+    <string name="tab_profile">Профіль</string>
+
+    <string name="auth_register_title">Реєстрація</string>
+    <string name="auth_login_title">Вхід</string>
+    <string name="auth_username_label">Ім\'я акаунту</string>
+    <string name="auth_password_label">Пароль</string>
+    <string name="auth_repeat_password_label">Повторіть пароль</string>
+    <string name="auth_register_button">Зареєструватися</string>
+    <string name="auth_login_button">Увійти</string>
+    <string name="auth_switch_to_login">Вхід, якщо вже маєте акаунт</string>
+    <string name="auth_switch_to_register">Немає акаунту? Зареєструватися</string>
+    <string name="auth_show_password">Показати пароль</string>
+    <string name="auth_hide_password">Приховати пароль</string>
+    <string name="auth_username_required">Введіть ім\'я акаунту</string>
+    <string name="auth_username_too_short">Ім\'я має містити щонайменше 4 символи</string>
+    <string name="auth_username_too_long">Ім\'я не може бути довшим за 20 символів</string>
+    <string name="auth_username_invalid">Дозволені лише латинські літери, цифри та _</string>
+    <string name="auth_password_required">Введіть пароль</string>
+    <string name="auth_password_too_short">Пароль має містити щонайменше 6 символів</string>
+    <string name="auth_password_edge_space">Пароль не може починатися або закінчуватися пробілом</string>
+    <string name="auth_password_mismatch">Паролі не збігаються</string>
+    <string name="auth_username_taken">Таке ім\'я вже зайнято</string>
+    <string name="auth_invalid_credentials">Неправильне ім\'я або пароль</string>
+    <string name="auth_network_error">Немає з\'єднання з інтернетом</string>
+    <string name="auth_too_many_requests">Забагато спроб. Спробуйте пізніше</string>
+    <string name="auth_generic_error">Сталася помилка. Спробуйте ще раз</string>
+
+    <string name="profile_fallback_name">рибалко</string>
+    <string name="profile_account_title">Акаунт</string>
+    <string name="profile_account_name_caption">Ім\'я акаунту</string>
+    <string name="profile_logout_button">Вийти з акаунту</string>
+    <string name="profile_logout_dialog_title">Вийти з акаунту?</string>
+    <string name="profile_logout_dialog_text">Ваші улови збережені в акаунті. Щоб повернутися, увійдіть під своїм іменем і паролем.</string>
+    <string name="profile_logout_confirm">Вийти</string>
+    <string name="profile_logout_cancel">Скасувати</string>
+
+    <string name="map_show_water_bodies">Показати водойми</string>
+    <string name="map_loading_water_bodies">Завантаження…</string>
+    <string name="map_fetch_failed">Не вдалося завантажити дані. Перевірте інтернет і спробуйте ще раз</string>
+    <string name="map_spots_not_found">Не вдалося знайти на карті: %1$s</string>
+    <string name="map_approximate_location">Розташування на карті приблизне</string>
+    <string name="map_section_location">Розташування</string>
+    <string name="map_section_access">Як заходити</string>
+    <string name="map_section_restrictions">Обмеження</string>
+    <string name="map_rating_line">★ %1$s (%2$d %3$s)</string>
+    <string name="curated_disclaimer">Інформація довідкова та може бути застарілою. Перед поїздкою перевірте чинні правила рибальства, нерестові заборони та режимні обмеження.</string>
+
+    <string name="spot_stir_oxbow_pidhaitsi_title">Стариці річки Стир біля села Підгайці</string>
+    <string name="spot_stir_oxbow_pidhaitsi_region">Луцький район</string>
+    <string name="spot_stir_oxbow_pidhaitsi_location">Заплавні луки та стариці поруч із руслом Стиру за кілька кілометрів на південний схід від Луцька.</string>
+    <string name="spot_stir_oxbow_pidhaitsi_access">Під’їхати можна з боку Підгайців через сільські та польові/лучні дороги. У суху погоду підхід до берега переважно зручний, після дощів заплавні луки можуть бути вологими та в’язкими. Зручно ловити як з берега на поплавок або фідер (на старицях із меншою течією), так і зі спінінгом уздовж русла/заток.</string>
+    <string name="spot_stir_oxbow_pidhaitsi_restrictions">Діють загальні правила любительського рибальства для Волинської області: добова норма вилову — до 3 кг (плюс одна трофейна особина понад дозволений розмір), обмеження кількості гачків (до 7 на одного рибалку), щорічна весняно-літня нерестова заборона (на річках та їх кореневих водах зазвичай із 1 квітня до 20 травня, на придаткових системах — до 30 червня), а також заборона лову на зимувальних ямах з осені (з 1 листопада) до весни. Також у період воєнного стану важливо враховувати місцеві безпекові вимоги та режимні обмеження біля об’єктів інфраструктури.</string>
+
+    <string name="spot_stir_river_pidhaitsi_title">Ділянка річки Стир біля села Підгайці</string>
+    <string name="spot_stir_river_pidhaitsi_region">Луцький район</string>
+    <string name="spot_stir_river_pidhaitsi_location">Безпосередньо поруч із вищезгаданими старицями, приблизно за 7 км від центру Луцька у Підгайцівській громаді.</string>
+    <string name="spot_stir_river_pidhaitsi_access">Підхід через лугову зону біля села; є стежки вздовж берега та відкриті ділянки для закидання спінінга чи донних снастей. Частина берега може мати трав’янисту або чагарникову рослинність, тому варто обирати підготовлені підходи й зважати на стан ґрунту після опадів.</string>
+    <string name="spot_stir_river_pidhaitsi_restrictions">Ті самі загальнообласні та сезонні норми, що й для річкових ділянок Волині: добовий ліміт вилову, заборона лову на зимувальних ямах, нерестові заборони (окремі ділянки Стиру можуть входити до переліку нерестовищ — перед поїздкою варто звірити актуальний наказ рибоохорони).</string>
+
+    <string name="spot_teremno_pond_title">Ставок / озеро Теремно</string>
+    <string name="spot_teremno_pond_region">східна околиця Луцька</string>
+    <string name="spot_teremno_pond_location">У межах/поблизу східної частини Луцька (район Теремно, орієнтовно за 4–5 км від центру міста).</string>
+    <string name="spot_teremno_pond_access">Дістатися легко міським транспортом або авто міськими вулицями з підходом до берегової лінії. Через близькість до житлової забудови берег місцями облаштований або має протоптані підходи, водночас локація менш розкручена як туристичний курорт.</string>
+    <string name="spot_teremno_pond_restrictions">У довідниках зазначається вільний доступ, але є розбіжності щодо часових рамок (частина джерел вказує цілодобовий доступ, частина — лише світлий час доби), тому краще орієнтуватися на денний час і чинні правила рибальства. Застосовуються стандартні обмеження щодо норм вилову, заборонених знарядь лову та сезонних заборон.</string>
+
+    <string name="spot_lake_sviate_title">Озеро Святе біля села Щитинська Воля</string>
+    <string name="spot_lake_sviate_region">Волинська область</string>
+    <string name="spot_lake_sviate_location">Поблизу села Щитинська Воля (північна частина області / поліська зона).</string>
+    <string name="spot_lake_sviate_access">За описами рибалок, береги водойми подекуди густо зарослі прибережною рослинністю, через що ловля з берега може бути ускладненою і частіше практикується з плавзасобів (човна). Під’їзд здійснюється сільськими та лісовими/польовими дорогами, стан яких залежить від погоди.</string>
+    <string name="spot_lake_sviate_restrictions">Загальні правила любительського лову, нерестова заборона на озерах (зазвичай із 1 квітня до 10 червня), обмеження щодо використання плавзасобів у заборонені періоди та на заповідних/охоронних ділянках, а також заборона вилову на зимувальних ямах у сезон дії відповідного наказу.</string>
+
+    <string name="spot_lake_domashnie_title">Озеро Домашнє біля села Любохини</string>
+    <string name="spot_lake_domashnie_region">Волинська область</string>
+    <string name="spot_lake_domashnie_location">Безпосередньо біля села Любохини.</string>
+    <string name="spot_lake_domashnie_access">Підхід можливий із боку села — водойма розташована поруч із населеним пунктом, біля берега згадуються невеликі прибережні орієнтири/будиночки. Зручніше планувати виїзд у світлий час доби та оцінювати підходи до води на місці.</string>
+    <string name="spot_lake_domashnie_restrictions">У відкритих джерелах трапляються суперечливі дані щодо статусу (вільний доступ чи можлива оплата/оренда) та режиму ловлі (зокрема обмеження щодо ловлі з човна в нерест). Перед поїздкою варто перевірити актуальний статус водойми на місці або в місцевих/рибоохоронних повідомленнях, а також дотримуватися загальних норм вилову та сезонних заборон.</string>
 </resources>

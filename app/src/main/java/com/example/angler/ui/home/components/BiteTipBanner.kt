@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.angler.R
 import com.example.angler.ui.theme.Accent
 import com.example.angler.ui.theme.AnglerTheme
 import com.example.angler.ui.theme.AppTextStyles
@@ -39,6 +41,6 @@ fun BiteTipBanner(
 @Composable
 private fun BiteTipBannerPreview() {
     AnglerTheme {
-        BiteTipBanner(tip = "Look Aki! There's a good bite window on Azure Lake!")
+        BiteTipBanner(tip = stringResource(R.string.bite_tip, stringResource(R.string.app_name)))
     }
 }

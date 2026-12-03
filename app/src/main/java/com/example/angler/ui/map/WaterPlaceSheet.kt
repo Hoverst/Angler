@@ -1,6 +1,5 @@
 package com.example.angler.ui.map
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,19 +26,22 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.angler.R
-import com.example.angler.data.WaterPlace
-import com.example.angler.data.WaterReview
+import com.example.angler.data.curated.CuratedSpot
+import com.example.angler.data.curated.CuratedSpotReview
+import com.example.angler.data.curated.curatedSpotTextRes
+import com.example.angler.data.ukrainianPlural
+import com.example.angler.localization.AppLocale
 import com.example.angler.ui.theme.Accent
 import com.example.angler.ui.theme.AppTextStyles
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WaterPlaceSheet(
-    place: WaterPlace,
+    spot: CuratedSpot,
     onDismiss: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val texts = curatedSpotTextRes(spot.key)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -50,11 +52,19 @@ fun WaterPlaceSheet(
                 .padding(bottom = 32.dp)
         ) {
             Text(
-                text = place.name,
+                text = texts?.let { stringResource(it.title) } ?: spot.key,
                 style = AppTextStyles.sectionTitle
             )
 
-            place.address?.let { address ->
+            texts?.let { textRes ->
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(textRes.region),
+                    style = AppTextStyles.placeAddress
+                )
+            }
+
+            spot.address?.let { address ->
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = address,
@@ -62,8 +72,33 @@ fun WaterPlaceSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            RatingRow(rating = place.rating, ratingCount = place.userRatingCount)
+            if (spot.isApproximate) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.map_approximate_location),
+                    style = AppTextStyles.reviewMeta
+                )
+            }
+
+            spot.rating?.let { rating ->
+                Spacer(modifier = Modifier.height(12.dp))
+                RatingRow(rating = rating, ratingCount = spot.ratingCount ?: 0)
+            }
+
+            texts?.let { textRes ->
+                Section(
+                    title = stringResource(R.string.map_section_location),
+                    body = stringResource(textRes.location)
+                )
+                Section(
+                    title = stringResource(R.string.map_section_access),
+                    body = stringResource(textRes.access)
+                )
+                Section(
+                    title = stringResource(R.string.map_section_restrictions),
+                    body = stringResource(textRes.restrictions)
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
             Text(
@@ -71,31 +106,32 @@ fun WaterPlaceSheet(
                 style = AppTextStyles.reviewSectionTitle
             )
 
-            if (place.reviews.isEmpty()) {
+            if (spot.reviews.isEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.map_no_reviews),
                     style = AppTextStyles.reviewText
                 )
             } else {
-                place.reviews.forEach { review ->
-                    ReviewItem(
-                        review = review,
-                        onAuthorClick = { uri ->
-                            runCatching { uriHandler.openUri(uri) }
-                        }
-                    )
+                spot.reviews.forEach { review ->
+                    ReviewItem(review = review)
                 }
             }
 
-            place.googleMapsUri?.let { googleMapsUri ->
-                Spacer(modifier = Modifier.height(20.dp))
-                Button(
-                    onClick = { runCatching { uriHandler.openUri(googleMapsUri) } },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(R.string.map_open_in_google_maps))
-                }
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.curated_disclaimer),
+                style = AppTextStyles.reviewMeta
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = {
+                    runCatching { uriHandler.openUri(spot.googleMapsUri ?: mapsUrl(spot)) }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(text = stringResource(R.string.map_open_in_google_maps))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -108,15 +144,21 @@ fun WaterPlaceSheet(
 }
 
 @Composable
-private fun RatingRow(rating: Double?, ratingCount: Int) {
-    if (rating == null) {
-        Text(
-            text = stringResource(R.string.map_no_rating),
-            style = AppTextStyles.reviewMeta
-        )
-        return
-    }
+private fun Section(title: String, body: String) {
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        text = title,
+        style = AppTextStyles.reviewSectionTitle
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+        text = body,
+        style = AppTextStyles.reviewText
+    )
+}
 
+@Composable
+private fun RatingRow(rating: Double, ratingCount: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = Icons.Filled.Star,
@@ -127,9 +169,10 @@ private fun RatingRow(rating: Double?, ratingCount: Int) {
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = stringResource(
-                R.string.map_rating_count,
+                R.string.map_rating_line,
                 formatRating(rating),
-                ratingCount
+                ratingCount,
+                ukrainianPlural(ratingCount, "оцінка", "оцінки", "оцінок")
             ),
             style = AppTextStyles.placeRating
         )
@@ -137,25 +180,16 @@ private fun RatingRow(rating: Double?, ratingCount: Int) {
 }
 
 @Composable
-private fun ReviewItem(
-    review: WaterReview,
-    onAuthorClick: (String) -> Unit
-) {
+private fun ReviewItem(review: CuratedSpotReview) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            val authorModifier = if (review.authorUri != null) {
-                Modifier.clickable { onAuthorClick(review.authorUri) }
-            } else {
-                Modifier
-            }
             Text(
                 text = review.authorName ?: stringResource(R.string.map_anonymous_reviewer),
-                style = AppTextStyles.reviewAuthor,
-                modifier = authorModifier
+                style = AppTextStyles.reviewAuthor
             )
 
             review.rating?.let { rating ->
@@ -195,5 +229,8 @@ private fun ReviewItem(
     HorizontalDivider()
 }
 
+private fun mapsUrl(spot: CuratedSpot): String =
+    "https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}"
+
 private fun formatRating(rating: Double): String =
-    String.format(Locale.getDefault(), "%.1f", rating)
+    String.format(AppLocale.locale, "%.1f", rating)

@@ -62,7 +62,7 @@ fun LocationRow(
 private fun LocationRowPreview() {
     AnglerTheme {
         LocationRow(
-            locationName = "Lake Windermere",
+            locationName = stringResource(R.string.home_location_name),
             onThemeClick = {}
         )
     }

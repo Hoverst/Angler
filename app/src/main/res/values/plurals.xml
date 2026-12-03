@@ -1,0 +1,8 @@
+<resources>
+    <plurals name="catches_count">
+        <item quantity="one">%1$d улов</item>
+        <item quantity="few">%1$d улови</item>
+        <item quantity="many">%1$d уловів</item>
+        <item quantity="other">%1$d уловів</item>
+    </plurals>
+</resources>

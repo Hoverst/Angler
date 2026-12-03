@@ -12,41 +12,45 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.angler.R
-import com.example.angler.ui.theme.AppTextStyles
+import com.example.angler.data.curated.CuratedSpot
+import com.example.angler.data.curated.curatedSpotTextRes
 import com.example.angler.ui.theme.Background
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
-import kotlinx.coroutines.delay
 
 @Composable
 fun MapScreen(
@@ -54,7 +58,11 @@ fun MapScreen(
     viewModel: MapViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
+    val resources = LocalResources.current
+    val state by viewModel.searchState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var mapLoaded by remember { mutableStateOf(false) }
+    val boundsPaddingPx = with(LocalDensity.current) { MAP_BOUNDS_PADDING.roundToPx() }
 
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition(
@@ -96,10 +104,30 @@ fun MapScreen(
         }
     }
 
-    LaunchedEffect(searchState.message) {
-        if (searchState.message != null) {
-            delay(MESSAGE_VISIBLE_MS)
-            viewModel.dismissMessage()
+    LaunchedEffect(state.snackbar) {
+        val snackbar = state.snackbar ?: return@LaunchedEffect
+        val text = when (snackbar) {
+            MapSnackbar.FetchFailed -> resources.getString(R.string.map_fetch_failed)
+            is MapSnackbar.NotLocated -> resources.getString(
+                R.string.map_spots_not_found,
+                snackbar.titles.joinToString(", ")
+            )
+        }
+        snackbarHostState.showSnackbar(text)
+        viewModel.dismissSnackbar()
+    }
+
+    val markers = state.spots
+
+    LaunchedEffect(state.fitMarkersSignal, mapLoaded, markers) {
+        if (state.fitMarkersSignal > 0L && mapLoaded && markers.isNotEmpty()) {
+            val builder = LatLngBounds.builder()
+            markers.forEach { spot ->
+                builder.include(LatLng(spot.latitude, spot.longitude))
+            }
+            cameraPositionState.animate(
+                CameraUpdateFactory.newLatLngBounds(builder.build(), boundsPaddingPx)
+            )
         }
     }
 
@@ -109,6 +137,7 @@ fun MapScreen(
             cameraPositionState = cameraPositionState,
             contentDescription = stringResource(R.string.tab_map),
             properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
+            onMapLoaded = { mapLoaded = true },
             uiSettings = MapUiSettings(
                 compassEnabled = false,
                 mapToolbarEnabled = false,
@@ -120,41 +149,41 @@ fun MapScreen(
                 scrollGesturesEnabled = true
             )
         ) {
-            // GoogleMap content is composed only after the map (and the Maps SDK's
+            // GoogleMaps content is composed only after the map (and the Maps SDK's
             // BitmapDescriptorFactory) has been initialized, so creating the marker
             // icon here cannot fail with "IBitmapDescriptorFactory is not initialized".
             val waterMarkerIcon = remember {
                 BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
             }
-            searchState.places.forEach { place ->
-                Marker(
-                    state = rememberUpdatedMarkerState(
-                        position = LatLng(place.latitude, place.longitude)
-                    ),
-                    icon = waterMarkerIcon,
-                    title = place.name,
-                    contentDescription = place.name,
-                    onClick = {
-                        viewModel.selectPlace(place.id)
-                        true
-                    }
-                )
+            markers.forEach { spot ->
+                key(spot.key) {
+                    val title = curatedSpotTextRes(spot.key)
+                        ?.let { stringResource(it.title) }
+                        ?: spot.key
+                    Marker(
+                        state = rememberUpdatedMarkerState(
+                            position = LatLng(spot.latitude, spot.longitude)
+                        ),
+                        icon = waterMarkerIcon,
+                        title = title,
+                        contentDescription = title,
+                        onClick = {
+                            viewModel.selectSpot(spot.key)
+                            true
+                        }
+                    )
+                }
             }
         }
 
         Button(
-            onClick = {
-                viewModel.search(
-                    context = context,
-                    bounds = cameraPositionState.projection?.visibleRegion?.latLngBounds
-                )
-            },
-            enabled = !searchState.isSearching,
+            onClick = { viewModel.refresh() },
+            enabled = !state.isLoading,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
         ) {
-            if (searchState.isSearching) {
+            if (state.isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp
@@ -163,39 +192,29 @@ fun MapScreen(
             }
             Text(
                 text = stringResource(
-                    if (searchState.isSearching) {
-                        R.string.map_searching
+                    if (state.isLoading) {
+                        R.string.map_loading_water_bodies
                     } else {
-                        R.string.map_find_water_places
+                        R.string.map_show_water_bodies
                     }
                 )
             )
         }
 
-        searchState.message?.let { message ->
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(16.dp),
-                color = Color.White.copy(alpha = 0.95f),
-                shape = RoundedCornerShape(8.dp),
-                shadowElevation = 2.dp
-            ) {
-                Text(
-                    text = stringResource(message.textRes()),
-                    style = AppTextStyles.mapMessage,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
-                )
-            }
-        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
 
-        val selectedPlace = searchState.selectedPlaceId?.let { selectedId ->
-            searchState.places.firstOrNull { it.id == selectedId }
+        val selectedSpot: CuratedSpot? = state.selectedSpotKey?.let { key ->
+            state.spots.firstOrNull { it.key == key }
         }
-        selectedPlace?.let { place ->
+        selectedSpot?.let { spot ->
             WaterPlaceSheet(
-                place = place,
-                onDismiss = { viewModel.selectPlace(null) }
+                spot = spot,
+                onDismiss = { viewModel.selectSpot(null) }
             )
         }
     }
@@ -222,13 +241,4 @@ private fun Context.hasLocationPermission(): Boolean =
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-private fun MapSearchMessage.textRes(): Int = when (this) {
-    MapSearchMessage.NothingFound -> R.string.map_nothing_found
-    MapSearchMessage.NetworkError -> R.string.map_search_network_error
-    MapSearchMessage.QuotaError -> R.string.map_search_quota_error
-    MapSearchMessage.ForbiddenError -> R.string.map_search_forbidden_error
-    MapSearchMessage.SearchError -> R.string.map_search_error
-    MapSearchMessage.MapNotReady -> R.string.map_not_ready
-}
-
-private const val MESSAGE_VISIBLE_MS = 5_000L
+private val MAP_BOUNDS_PADDING = 100.dp

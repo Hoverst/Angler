@@ -1,17 +1,18 @@
 package com.example.angler.ui.map
 
-import android.content.Context
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.angler.data.WaterPlace
+import com.example.angler.data.CuratedRefreshResult
 import com.example.angler.data.WaterPlacesRepository
-import com.example.angler.data.WaterSearchFailure
-import com.example.angler.data.WaterSearchOutcome
-import com.google.android.gms.maps.model.LatLngBounds
-import java.util.Locale
+import com.example.angler.data.curated.CuratedSpot
+import com.example.angler.data.curated.curatedSpotTextRes
+import com.example.angler.localization.AppLocale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class MapCameraState(
@@ -22,23 +23,21 @@ data class MapCameraState(
     val tilt: Float = 0f
 )
 
-enum class MapSearchMessage {
-    NothingFound,
-    NetworkError,
-    QuotaError,
-    ForbiddenError,
-    SearchError,
-    MapNotReady
+sealed interface MapSnackbar {
+    data object FetchFailed : MapSnackbar
+    data class NotLocated(val titles: List<String>) : MapSnackbar
 }
 
 data class MapSearchState(
-    val isSearching: Boolean = false,
-    val places: List<WaterPlace> = emptyList(),
-    val selectedPlaceId: String? = null,
-    val message: MapSearchMessage? = null
+    val spots: List<CuratedSpot> = emptyList(),
+    val selectedSpotKey: String? = null,
+    val isLoading: Boolean = false,
+    val snackbar: MapSnackbar? = null,
+    /** Incremented after a successful manual refresh to ask the map to fit its markers. */
+    val fitMarkersSignal: Long = 0L
 )
 
-class MapViewModel : ViewModel() {
+class MapViewModel(application: Application) : AndroidViewModel(application) {
     var cameraState: MapCameraState = MapCameraState()
         private set
 
@@ -48,65 +47,62 @@ class MapViewModel : ViewModel() {
     private val _searchState = MutableStateFlow(MapSearchState())
     val searchState: StateFlow<MapSearchState> = _searchState.asStateFlow()
 
-    fun updateCamera(state: MapCameraState) {
-        cameraState = state
-    }
-
-    fun search(context: Context, bounds: LatLngBounds?) {
-        if (_searchState.value.isSearching) return
-        if (bounds == null) {
-            _searchState.value = _searchState.value.copy(message = MapSearchMessage.MapNotReady)
-            return
-        }
-
-        val languageCode = Locale.getDefault().language.ifBlank { "uk" }
-        val cacheKey = WaterPlacesRepository.cacheKey(bounds, languageCode)
-        WaterPlacesRepository.cached(cacheKey)?.let { cached ->
-            _searchState.value = MapSearchState(
-                places = cached,
-                message = if (cached.isEmpty()) MapSearchMessage.NothingFound else null
-            )
-            return
-        }
-
-        // Disable the button immediately so repeated taps cannot start a second request.
-        _searchState.value = MapSearchState(isSearching = true)
-
+    init {
         viewModelScope.launch {
-            val outcome = WaterPlacesRepository.findWaterPlaces(
-                context.applicationContext,
-                bounds,
-                languageCode
-            )
-            _searchState.value = when (outcome) {
-                is WaterSearchOutcome.Success -> MapSearchState(
-                    places = outcome.places,
-                    message = if (outcome.places.isEmpty()) {
-                        MapSearchMessage.NothingFound
-                    } else {
-                        null
-                    }
-                )
-
-                is WaterSearchOutcome.Failure -> MapSearchState(
-                    message = outcome.kind.toMessage()
-                )
+            WaterPlacesRepository.observeSpots(application).collect { spots ->
+                val markers = spots.filter { it.isLocated }
+                _searchState.update { current ->
+                    current.copy(
+                        spots = markers,
+                        selectedSpotKey = current.selectedSpotKey?.takeIf { key ->
+                            markers.any { it.key == key }
+                        }
+                    )
+                }
             }
         }
     }
 
-    fun selectPlace(placeId: String?) {
-        _searchState.value = _searchState.value.copy(selectedPlaceId = placeId)
+    fun updateCamera(state: MapCameraState) {
+        cameraState = state
     }
 
-    fun dismissMessage() {
-        _searchState.value = _searchState.value.copy(message = null)
+    /** Fetches Google data for the five curated spots; ignored while a refresh is running. */
+    fun refresh() {
+        if (_searchState.value.isLoading) return
+        _searchState.update { it.copy(isLoading = true, snackbar = null) }
+
+        viewModelScope.launch {
+            val result = WaterPlacesRepository.refreshCurated(
+                getApplication(),
+                AppLocale.LANGUAGE_CODE
+            )
+            _searchState.update { current ->
+                when (result) {
+                    is CuratedRefreshResult.Success -> current.copy(
+                        isLoading = false,
+                        fitMarkersSignal = current.fitMarkersSignal + 1,
+                        snackbar = result.notLocatedKeys
+                            .mapNotNull { key -> curatedSpotTextRes(key) }
+                            .map { getApplication<Application>().getString(it.title) }
+                            .takeIf { it.isNotEmpty() }
+                            ?.let(MapSnackbar::NotLocated)
+                    )
+
+                    CuratedRefreshResult.Failure -> current.copy(
+                        isLoading = false,
+                        snackbar = MapSnackbar.FetchFailed
+                    )
+                }
+            }
+        }
     }
 
-    private fun WaterSearchFailure.toMessage(): MapSearchMessage = when (this) {
-        WaterSearchFailure.Network -> MapSearchMessage.NetworkError
-        WaterSearchFailure.Quota -> MapSearchMessage.QuotaError
-        WaterSearchFailure.Forbidden -> MapSearchMessage.ForbiddenError
-        else -> MapSearchMessage.SearchError
+    fun selectSpot(key: String?) {
+        _searchState.update { it.copy(selectedSpotKey = key) }
+    }
+
+    fun dismissSnackbar() {
+        _searchState.update { it.copy(snackbar = null) }
     }
 }
